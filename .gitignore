@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+apps/backend/src/generated/
 .env
 .env.*
 !.env.example

@@ -22,6 +22,15 @@ The API is the security boundary for authentication, authorization, database acc
 4. Customer workload containers are created and isolated by Wings; Nexora does not expose the Docker socket to the public-facing application.
 5. Administrative operations require backend-enforced role and resource authorization.
 
+## Phase 2 implementation
+
+- PostgreSQL/Prisma models currently cover users, system roles, permissions, role assignments, sessions, and audit events.
+- Passwords use asynchronous scrypt hashing; session cookies contain random opaque values while PostgreSQL stores only SHA-256 token hashes.
+- Registration is disabled unless `REGISTRATION_ENABLED=true`. The first administrator is provisioned by a local CLI command after database seeding.
+- Mutating requests require an exact configured `Origin`; authenticated mutations additionally require a session-bound CSRF token.
+- Authentication/admin responses are marked `Cache-Control: no-store`; login and registration are rate-limited per API process.
+- The default API does not trust forwarded IP headers. Configure `TRUSTED_PROXIES` only for known proxy IPs/CIDRs that overwrite those headers.
+
 ## Delivery status
 
-The repository currently implements the branded frontend foundation and a process-level API health endpoint only. It does not yet implement authentication, database persistence, Redis, node registration, Wings connectivity, provisioning, or production installation. Those features must be implemented and verified in their respective phases before a production-ready claim.
+The repository implements the branded frontend, process-level API health endpoint, PostgreSQL identity/RBAC foundation, authentication routes, and an administrator-only account listing. Redis, node registration, Wings connectivity, server provisioning, customer workload APIs, and production installation are not implemented. This is not a production-ready hosting platform.

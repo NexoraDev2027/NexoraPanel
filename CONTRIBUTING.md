@@ -2,14 +2,26 @@
 
 ## Development requirements
 
-- Node.js 22 or newer
+- Node.js 22.12 or newer
 - npm 11 or newer
+- Docker Engine with Docker Compose v2
 
 ## Local setup
 
 ```sh
+umask 077
 npm install
 cp .env.example .env
+npm run db:up
+npm run db:migrate
+npm run db:seed
+```
+
+Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the ignored `.env` file and run `npm run db:create-admin` to create the first administrator.
+
+Start the API:
+
+```sh
 npm run dev:backend
 ```
 
@@ -19,7 +31,7 @@ In a second terminal:
 npm run dev:frontend
 ```
 
-The frontend is served by Next.js and proxies `/api/*` to the backend configured by `NEXORA_API_URL`. The current health endpoint reports API process liveness only; it is not a platform readiness check.
+The frontend is served by Next.js and proxies `/api/*` to the backend configured by `NEXORA_API_URL`. The health endpoint reports API process liveness only; it is not a platform readiness check. The local PostgreSQL password in `.env.example` is development-only.
 
 ## Before opening a pull request
 
