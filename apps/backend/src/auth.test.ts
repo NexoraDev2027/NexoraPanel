@@ -226,6 +226,109 @@ test("normal users cannot read administrator APIs; admins can", async () => {
   assert.equal(allowed.json().data.some((user: { email: string }) => user.email === adminEmail), true);
 });
 
+test("user suspension requires manage permission and CSRF, revokes sessions, and is audited", async () => {
+  const mutationApp = createApp({
+    prisma,
+    registrationEnabled: true,
+    publicAppOrigin: origin,
+    secureCookies: false,
+  });
+  await mutationApp.ready();
+  try {
+    const normalLogin = await mutationApp.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { origin },
+      payload: { email: userEmail, password: userPassword },
+    });
+    const normalToken = cookieValue(normalLogin, "nexora_session");
+    const normalCsrfToken = normalLogin.json().csrfToken as string;
+    const adminSession = await mutationApp.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { origin },
+      payload: { email: adminEmail, password: adminPassword },
+    });
+    const adminToken = cookieValue(adminSession, "nexora_session");
+    const adminCsrfToken = adminSession.json().csrfToken as string;
+    const adminCookie = `nexora_session=${adminToken}; nexora_csrf=${adminCsrfToken}`;
+    const normalCookie = `nexora_session=${normalToken}; nexora_csrf=${normalCsrfToken}`;
+
+    const denied = await mutationApp.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${userId}/status`,
+      headers: {
+        origin,
+        cookie: normalCookie,
+        "x-csrf-token": normalCsrfToken,
+      },
+      payload: { isActive: false },
+    });
+    assert.equal(denied.statusCode, 403);
+
+    const missingCsrf = await mutationApp.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${userId}/status`,
+      headers: { origin, cookie: adminCookie },
+      payload: { isActive: false },
+    });
+    assert.equal(missingCsrf.statusCode, 403);
+
+    const selfSuspend = await mutationApp.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${adminId}/status`,
+      headers: {
+        origin,
+        cookie: adminCookie,
+        "x-csrf-token": adminCsrfToken,
+      },
+      payload: { isActive: false },
+    });
+    assert.equal(selfSuspend.statusCode, 409);
+
+    const suspended = await mutationApp.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${userId}/status`,
+      headers: {
+        origin,
+        cookie: adminCookie,
+        "x-csrf-token": adminCsrfToken,
+      },
+      payload: { isActive: false },
+    });
+    assert.equal(suspended.statusCode, 200);
+    assert.equal(suspended.json().user.isActive, false);
+    assert.equal(await prisma.session.count({ where: { userId } }), 0);
+
+    const revokedSession = await mutationApp.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: `nexora_session=${normalToken}` },
+    });
+    assert.equal(revokedSession.statusCode, 401);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { actorUserId: adminId, action: "admin.user.suspend", resourceId: userId },
+    });
+    assert.deepEqual(audit?.details, { isActive: false });
+
+    const reactivated = await mutationApp.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${userId}/status`,
+      headers: {
+        origin,
+        cookie: adminCookie,
+        "x-csrf-token": adminCsrfToken,
+      },
+      payload: { isActive: true },
+    });
+    assert.equal(reactivated.statusCode, 200);
+    assert.equal(reactivated.json().user.isActive, true);
+  } finally {
+    await mutationApp.close();
+  }
+});
+
 test("logout requires the session-bound CSRF token and revokes the session", async () => {
   const loggedIn = await login(userEmail, userPassword);
   const cookie = `nexora_session=${loggedIn.sessionToken}; nexora_csrf=${loggedIn.csrfToken}`;

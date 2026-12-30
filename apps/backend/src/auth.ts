@@ -68,6 +68,8 @@ const userListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
+const userIdParamsSchema = z.object({ userId: z.uuid() });
+const userStatusSchema = z.object({ isActive: z.boolean() }).strict();
 
 function publicUser(user: AuthenticationUser) {
   return {
@@ -279,7 +281,11 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthOptions): 
       return reply.code(401).send({ error: "Authentication required" });
     }
 
-    return reply.send({ user: publicUser(user), csrfToken });
+    return reply.send({
+      user: publicUser(user),
+      csrfToken,
+      permissions: context.permissionKeys,
+    });
   });
 
   app.post("/api/auth/logout", { preHandler: [authenticate, csrfGuard] }, async (request, reply) => {
@@ -337,6 +343,70 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthOptions): 
         createdAt: user.createdAt,
       })),
       pagination: { page, limit, total },
+    });
+  });
+
+  app.patch<{ Params: unknown; Body: unknown }>("/api/admin/users/:userId/status", {
+    preHandler: [authenticate, csrfGuard, requirePermission("users:manage")],
+  }, async (request, reply) => {
+    const context = request.authContext;
+    if (!context) {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+
+    const parsedParams = userIdParamsSchema.safeParse(request.params);
+    if (!parsedParams.success) {
+      return validationFailure(reply, parsedParams.error.issues);
+    }
+    const parsedBody = userStatusSchema.safeParse(request.body);
+    if (!parsedBody.success) {
+      return validationFailure(reply, parsedBody.error.issues);
+    }
+
+    const { userId } = parsedParams.data;
+    const { isActive } = parsedBody.data;
+    if (userId === context.userId && !isActive) {
+      return reply.code(409).send({ error: "You cannot suspend your own account" });
+    }
+
+    const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!target) {
+      return reply.code(404).send({ error: "User not found" });
+    }
+
+    const action = isActive ? "admin.user.activate" : "admin.user.suspend";
+    const [updatedUser] = await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: { isActive },
+        select: {
+          id: true,
+          email: true,
+          isActive: true,
+          createdAt: true,
+          roles: { select: { role: { select: { key: true } } } },
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          actorUserId: context.userId,
+          action,
+          resourceType: "User",
+          resourceId: userId,
+          details: { isActive },
+        },
+      }),
+      ...(!isActive ? [prisma.session.deleteMany({ where: { userId } })] : []),
+    ]);
+
+    return reply.send({
+      user: {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        isActive: updatedUser.isActive,
+        roles: [...new Set(updatedUser.roles.map(({ role }) => role.key))].sort(),
+        createdAt: updatedUser.createdAt,
+      },
     });
   });
 }

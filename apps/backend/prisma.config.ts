@@ -15,6 +15,6 @@ export default defineConfig({
     seed: "tsx src/scripts/seed.ts",
   },
   datasource: {
-    url: databaseUrl ?? "postgresql://schema:generate-only@127.0.0.1:5432/nexora?schema=public",
+    url: databaseUrl ?? "file:./nexora.db",
   },
 });

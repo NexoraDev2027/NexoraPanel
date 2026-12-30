@@ -1,5 +1,5 @@
 import "./config.js";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "./generated/client/client.js";
 
 export function createPrismaClient(databaseUrl = process.env.DATABASE_URL) {
@@ -8,6 +8,6 @@ export function createPrismaClient(databaseUrl = process.env.DATABASE_URL) {
   }
 
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString: databaseUrl }),
+    adapter: new PrismaBetterSqlite3({ url: databaseUrl }),
   });
 }

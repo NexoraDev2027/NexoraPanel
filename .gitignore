@@ -4,6 +4,10 @@ dist/
 coverage/
 *.tsbuildinfo
 apps/backend/src/generated/
+apps/backend/*.db
+apps/backend/*.db-shm
+apps/backend/*.db-wal
+*.sqlite
 .env
 .env.*
 !.env.example

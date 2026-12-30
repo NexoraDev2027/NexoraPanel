@@ -4,7 +4,7 @@
 
 - Node.js 22.12 or newer
 - npm 11 or newer
-- Docker Engine with Docker Compose v2
+- A persistent writable directory for the SQLite file
 
 ## Local setup
 
@@ -12,7 +12,6 @@
 umask 077
 npm install
 cp .env.example .env
-npm run db:up
 npm run db:migrate
 npm run db:seed
 ```
@@ -31,7 +30,7 @@ In a second terminal:
 npm run dev:frontend
 ```
 
-The frontend is served by Next.js and proxies `/api/*` to the backend configured by `NEXORA_API_URL`. The health endpoint reports API process liveness only; it is not a platform readiness check. The local PostgreSQL password in `.env.example` is development-only.
+The frontend is served by Next.js and proxies `/api/*` to the backend configured by `NEXORA_API_URL`. The health endpoint reports API process liveness only; it is not a platform readiness check. Local development uses a SQLite file configured by `DATABASE_URL`; test files must remain ignored and must not be committed.
 
 ## Before opening a pull request
 

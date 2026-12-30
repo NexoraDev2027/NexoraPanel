@@ -2,7 +2,7 @@
 
 Nexora Panel is an open-source project to build a self-hosted control plane for Minecraft servers and Discord bots. It is designed to manage workloads on Linux VPS or dedicated-server nodes through Pterodactyl Wings; the web application is not a game-server runtime and does not directly manage the host Docker socket.
 
-> **Development status:** Nexora Panel is in Phase 2. The repository includes a responsive branded frontend, PostgreSQL-backed accounts/roles/sessions, and authentication/RBAC API foundations. Server provisioning, Wings integration, customer workload management, and production installation are not implemented yet. Do not use this version to host customer workloads.
+> **Development status:** Phase 3 is in progress and Phase 4 has started. The project uses a persistent SQLite database for authentication/RBAC and encrypted node credentials. It includes account sign-in, administrator account suspension/reactivation, and a backend health check against the Pterodactyl Wings system API. No real Wings node has been connected in validation; server provisioning, customer workload management, and production installation are not implemented. Do not use this version to host customer workloads.
 
 ## Project goals
 
@@ -10,7 +10,7 @@ Nexora Panel is an open-source project to build a self-hosted control plane for 
 - Backend-enforced authentication, role-based access, and server ownership
 - Multiple Linux nodes connected through Pterodactyl Wings
 - Isolated workloads with resource limits enforced by Wings and the host
-- PostgreSQL persistence, Redis-backed jobs, monitoring, backups, and diagnostics
+- SQLite persistence, Redis-backed jobs, monitoring, backups, and diagnostics
 - Secure self-hosted deployment with tested installation and update procedures
 
 ## Architecture
@@ -24,7 +24,7 @@ apps/
 docs/         Architecture and delivery roadmap
 ```
 
-The browser calls `/api/*` through a same-origin Next.js rewrite. The API is intended to be the only component with database, Redis, and Wings credentials. PostgreSQL will hold durable application state; Redis will support ephemeral state and background work. Wings will manage containers on registered hosting nodes. See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
+The browser calls `/api/*` through a same-origin Next.js rewrite. The API is intended to be the only component with database, Redis, and Wings credentials. SQLite is the durable database stored in a persistent file; Redis is reserved for ephemeral state and background work. Wings will manage containers on registered hosting nodes. See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
 
 ## Requirements
 
@@ -32,7 +32,7 @@ For the current development version:
 
 - Node.js 22.12 or newer
 - npm 11 or newer
-- Docker Engine with Docker Compose v2 (for local PostgreSQL)
+- A persistent writable directory for the SQLite database
 
 Production deployment requirements, including Linux distribution, CPU, RAM, disk, Docker, reverse proxy, and Wings compatibility, will be published after the installer and deployment topology are implemented and tested.
 
@@ -42,10 +42,11 @@ Production deployment requirements, including Linux distribution, CPU, RAM, disk
 umask 077
 npm install
 cp .env.example .env
-npm run db:up
 npm run db:migrate
 npm run db:seed
 ```
+
+By default, the development database is `apps/backend/nexora.db`. Keep the SQLite file and its `-wal`/`-shm` sidecars on persistent storage. The production installer is not implemented yet; it is planned to create a persistent data directory and configure `DATABASE_URL` to that file.
 
 Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the ignored, mode-600 `.env` file, then create the initial administrator once:
 
@@ -67,8 +68,10 @@ npm run dev:frontend
 
 The frontend defaults to `http://127.0.0.1:4000` for the backend rewrite. Override `NEXORA_API_URL` when the API is hosted elsewhere. The implemented health endpoint is `GET /api/health`; it reports API process liveness only and does not claim that a database, Redis, or Wings node is ready.
 
-The local Compose database uses a fixed development-only password and binds only to `127.0.0.1`; never reuse it in production. Public registration is disabled by default and can be enabled explicitly with `REGISTRATION_ENABLED=true`.
+SQLite is designed for one Nexora API instance and local durable state; multiple API replicas sharing a network filesystem are not supported. Public registration is disabled by default and can be enabled explicitly with `REGISTRATION_ENABLED=true`.
 `TRUSTED_PROXIES` accepts a comma-separated list of trusted proxy IPs/CIDRs. Leave it empty unless the API is behind a proxy; in production, configure only the exact proxy addresses and ensure the proxy overwrites forwarded-IP headers.
+
+Node registration requires a stable `WINGS_CREDENTIAL_ENCRYPTION_KEY`. Generate one once with `openssl rand -base64 32`, place it in the ignored mode-600 `.env`, and keep a protected backup. Losing or rotating this key without migrating encrypted credentials makes registered node tokens unusable. Never send it to the frontend or commit it.
 
 ## Checks
 
@@ -82,11 +85,13 @@ Recorded Phase 1 results and unrun acceptance checks are listed in [docs/validat
 
 ## Wings and server setup
 
-Wings integration, node registration, secure credential storage, server provisioning, and supported Egg catalog are not implemented yet. No Wings node is bundled or implied to be available. Follow the [delivery roadmap](docs/roadmap.md) for implementation order. Upstream Wings, Yolks, and Egg licenses and attribution will be documented before any such artifacts are imported or redistributed.
+The administrator can register a Wings HTTPS origin with its token ID and token. The API encrypts the token with AES-256-GCM and never returns it to the browser. An explicit health check uses the Wings `GET /api/system` API with a backend-only bearer token, validates the response, and records the last result. The node screen never claims a node is online before that request succeeds.
+
+Node registration and the Wings health-check contract are covered with a mocked API response; no real Wings host or credentials were available for end-to-end verification. Server provisioning, lifecycle operations, WebSocket console, file management, supported Egg catalog, and secure node setup automation are not implemented yet. No Wings node is bundled or implied to be available. Follow the [delivery roadmap](docs/roadmap.md) for implementation order. Upstream Wings, Yolks, and Egg licenses and attribution will be documented before any such artifacts are imported or redistributed.
 
 ## Docker and VPS installation
 
-Docker deployment, `docker-compose.yml`, VPS installer, HTTPS setup, update, backup, restore, and uninstall scripts are not implemented yet. There is no supported production installation command in this release. Do not run a remote installer command until a versioned installer has been published and its contents reviewed.
+Docker deployment, `docker-compose.yml`, VPS installer, HTTPS setup, update, backup, restore, and uninstall scripts are not implemented yet. There is no supported production installation command in this release. The planned one-click installer will provision a persistent SQLite file and must not overwrite an existing data directory without explicit confirmation. Do not run a remote installer command until a versioned installer has been published and its contents reviewed.
 
 ## API
 
@@ -113,12 +118,18 @@ Authentication endpoints use same-origin `Origin` validation:
 - `GET /api/auth/me` — return the authenticated account and refresh the CSRF cookie if needed.
 - `POST /api/auth/logout` — revoke the session; requires the matching `x-csrf-token` header.
 - `GET /api/admin/users` — paginated account list, restricted by the backend `users:read` permission.
+- `PATCH /api/admin/users/:userId/status` — suspend or reactivate an account, restricted by `users:manage`; suspension revokes active sessions and creates an audit event.
+- `GET /api/admin/nodes` — list safe node metadata, restricted by `nodes:read`; never returns the encrypted or plaintext token.
+- `POST /api/admin/nodes` — register a node, restricted by `nodes:manage` and CSRF; requires HTTPS and the server-side encryption key.
+- `POST /api/admin/nodes/:nodeId/check` — perform an authenticated Wings system API request and record the result, restricted by `nodes:manage` and CSRF.
 
 Passwords are hashed with Node.js `scrypt`; session bearer values are random, HttpOnly, SameSite=Strict cookies, and only SHA-256 token hashes are persisted. State-changing browser requests require the configured application Origin; authenticated mutations also require the session-bound double-submit CSRF token. Rate limits are currently in-memory and therefore per API process.
 
 ## Security
 
-The API is intended to be the authorization boundary. UI visibility is not authorization. Future node operations must be mediated by the backend, scoped to the requesting user and server, and executed by Wings with configured resource isolation. Do not expose the Docker socket or Wings credentials to browser code. Security controls are not yet complete; this repository is not production-ready.
+The API is intended to be the authorization boundary. UI visibility is not authorization. Node URLs are administrator-controlled; restrict backend egress to approved node networks in deployment, keep Wings behind TLS, and do not point it at unrelated internal services. Do not expose the Docker socket or Wings credentials to browser code. Security controls are not yet complete; this repository is not production-ready.
+
+The SQLite database is a single-instance storage choice. Store it on a persistent local filesystem, include it in tested backups, and do not mount the same live database file into multiple API replicas.
 
 Report security issues privately to the repository maintainers rather than publishing exploit details in a public issue.
 

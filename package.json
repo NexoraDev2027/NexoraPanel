@@ -9,7 +9,8 @@
   ],
   "overrides": {
     "effect": "3.22.6",
-    "mysql2": "3.27.0"
+    "mysql2": "3.27.0",
+    "better-sqlite3": "13.2.0"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -19,8 +20,6 @@
     "dev:frontend": "npm run dev --workspace @nexora/frontend",
     "dev:backend": "npm run dev --workspace @nexora/backend",
     "build": "npm run build --workspace @nexora/backend && npm run build --workspace @nexora/frontend",
-    "db:up": "docker compose -f docker-compose.dev.yml up -d postgres",
-    "db:down": "docker compose -f docker-compose.dev.yml down",
     "db:migrate": "npm run db:migrate --workspace @nexora/backend",
     "db:seed": "npm run db:seed --workspace @nexora/backend",
     "db:create-admin": "npm run db:create-admin --workspace @nexora/backend",

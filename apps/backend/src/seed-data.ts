@@ -6,13 +6,18 @@ const permissionDefinitions = [
   { key: "settings:read", description: "View platform settings." },
   { key: "settings:manage", description: "Manage platform settings." },
   { key: "audit:read", description: "View audit events." },
+  { key: "nodes:read", description: "View hosting nodes." },
+  { key: "nodes:manage", description: "Register nodes and run node health checks." },
 ];
 
 export async function seedSystemData(prisma: PrismaClient): Promise<void> {
-  await prisma.permission.createMany({
-    data: permissionDefinitions,
-    skipDuplicates: true,
-  });
+  for (const permission of permissionDefinitions) {
+    await prisma.permission.upsert({
+      where: { key: permission.key },
+      update: { description: permission.description },
+      create: permission,
+    });
+  }
 
   const adminRole = await prisma.role.upsert({
     where: { key: "admin" },
@@ -30,8 +35,13 @@ export async function seedSystemData(prisma: PrismaClient): Promise<void> {
     select: { id: true },
   });
 
-  await prisma.rolePermission.createMany({
-    data: permissions.map(({ id }) => ({ roleId: adminRole.id, permissionId: id })),
-    skipDuplicates: true,
-  });
+  for (const permission of permissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        roleId_permissionId: { roleId: adminRole.id, permissionId: permission.id },
+      },
+      update: {},
+      create: { roleId: adminRole.id, permissionId: permission.id },
+    });
+  }
 }

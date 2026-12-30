@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import { registerAuthRoutes } from "./auth.js";
+import { registerNodeRoutes } from "./nodes.js";
 import type { AuthCookieNames } from "./session.js";
 import { authCookieNames } from "./session.js";
 import { createPrismaClient } from "./db.js";
@@ -12,6 +13,8 @@ type AppOptions = {
   registrationEnabled?: boolean;
   publicAppOrigin?: string;
   secureCookies?: boolean;
+  wingsEncryptionKey?: string;
+  wingsFetch?: typeof fetch;
 };
 
 export function createApp(options: AppOptions = {}) {
@@ -77,6 +80,12 @@ export function createApp(options: AppOptions = {}) {
       registrationEnabled: options.registrationEnabled ?? process.env.REGISTRATION_ENABLED === "true",
       secureCookies,
       cookieNames,
+    });
+    registerNodeRoutes(routes, {
+      prisma,
+      cookieNames,
+      encryptionKey: options.wingsEncryptionKey ?? process.env.WINGS_CREDENTIAL_ENCRYPTION_KEY,
+      fetchImpl: options.wingsFetch,
     });
   });
   app.addHook("onClose", async () => {

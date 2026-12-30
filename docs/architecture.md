@@ -4,13 +4,13 @@
 
 Nexora Panel is a TypeScript npm-workspaces monorepo. `apps/frontend` is a Next.js App Router application; `apps/backend` is a separately deployable Fastify REST API. The frontend calls the API through a same-origin `/api` rewrite so browser requests do not need a public backend origin.
 
-The API is the security boundary for authentication, authorization, database access, and all node operations. The browser must never receive Wings credentials or connect to a Docker socket. PostgreSQL is the source of truth, Redis is reserved for ephemeral state and queued work, and a backend Wings adapter will mediate operations on registered nodes.
+The API is the security boundary for authentication, authorization, database access, and all node operations. The browser must never receive Wings credentials or connect to a Docker socket. SQLite is the source of truth in a persistent local file; Redis is reserved for ephemeral state and queued work. The panel is single-instance while SQLite is the active database.
 
 ## Planned service boundaries
 
 - **Frontend:** English customer and administrator interfaces; no authority-bearing permission decisions.
 - **Backend:** REST API, validation, authentication, RBAC, audit events, and integrations.
-- **Database:** PostgreSQL models and migrations for users, nodes, servers, configuration, and audit history.
+- **Database:** SQLite models and migrations for users, nodes, servers, configuration, and audit history.
 - **Queue/cache:** Redis for rate-limit state and durable background job coordination where appropriate.
 - **Node agent:** Pterodactyl Wings on each hosting node; the control plane connects using node-specific secrets stored server-side.
 
@@ -24,13 +24,24 @@ The API is the security boundary for authentication, authorization, database acc
 
 ## Phase 2 implementation
 
-- PostgreSQL/Prisma models currently cover users, system roles, permissions, role assignments, sessions, and audit events.
-- Passwords use asynchronous scrypt hashing; session cookies contain random opaque values while PostgreSQL stores only SHA-256 token hashes.
+- SQLite/Prisma models currently cover users, system roles, permissions, role assignments, sessions, nodes, and audit events.
+- Passwords use asynchronous scrypt hashing; session cookies contain random opaque values while SQLite stores only SHA-256 token hashes.
 - Registration is disabled unless `REGISTRATION_ENABLED=true`. The first administrator is provisioned by a local CLI command after database seeding.
 - Mutating requests require an exact configured `Origin`; authenticated mutations additionally require a session-bound CSRF token.
 - Authentication/admin responses are marked `Cache-Control: no-store`; login and registration are rate-limited per API process.
 - The default API does not trust forwarded IP headers. Configure `TRUSTED_PROXIES` only for known proxy IPs/CIDRs that overwrite those headers.
 
+## Phase 3 and Phase 4 implementation
+
+- The account UI uses the real session endpoints; administrator account listing and status changes are protected by backend permissions. Suspension revokes the target user's sessions and writes an audit event.
+- `Node` records persist HTTPS Wings origins and token IDs. Wings tokens are encrypted with AES-256-GCM using a dedicated 32-byte key supplied through `WINGS_CREDENTIAL_ENCRYPTION_KEY`; only the backend decrypts them.
+- The authenticated node check calls Wings `GET /api/system`, rejects redirects, bounds response size, validates the response shape, and records `ONLINE` or `OFFLINE` only from an actual request result. A failed check is logged and returned as an error, not represented as a successful response.
+- Node checks are administrative operations. The database test uses a stubbed Wings HTTP response; no real node has been verified. The current implementation does not provision servers or provide customer node operations.
+
 ## Delivery status
 
-The repository implements the branded frontend, process-level API health endpoint, PostgreSQL identity/RBAC foundation, authentication routes, and an administrator-only account listing. Redis, node registration, Wings connectivity, server provisioning, customer workload APIs, and production installation are not implemented. This is not a production-ready hosting platform.
+The project is not production-ready. Server provisioning/lifecycle, customer workload APIs, bot hosting, metrics/backups/diagnostics, Redis integration, and production installation are not implemented.
+
+## Database transition
+
+The pre-production Phase 2/4 PostgreSQL migrations were replaced by a SQLite baseline after the storage decision changed. The new baseline does not import data from an existing PostgreSQL database. No production installer has been released; any existing PostgreSQL deployment must be backed up and migrated with an explicit data conversion plan before switching.

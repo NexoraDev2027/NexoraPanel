@@ -95,6 +95,7 @@ export default function Home() {
           <div className="breadcrumb"><span>Workspace</span><b>/</b> Overview</div>
           <div className="topbar-right">
             <span className="environment-tag">SELF-HOSTED</span>
+            <a className="sign-in-link" href="/login">Sign in <span aria-hidden="true">→</span></a>
             <span className="avatar" aria-label="Account">N</span>
           </div>
         </header>
@@ -164,7 +165,7 @@ export default function Home() {
                 <span className="foundation-number">01</span>
                 <div className="foundation-symbol symbol-database">◈</div>
                 <h3>Persistent data</h3>
-                <p>PostgreSQL-backed identities, permissions, nodes, and server records.</p>
+                <p>SQLite-backed identities, permissions, and encrypted node records.</p>
                 <span className="foundation-state">DATABASE SETUP · UPCOMING</span>
               </article>
               <article className="foundation-card">
