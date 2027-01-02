@@ -137,7 +137,7 @@ Passwords are hashed with Node.js `scrypt`; session bearer values are random, Ht
 
 ## Security
 
-The API is intended to be the authorization boundary. UI visibility is not authorization. Node URLs are administrator-controlled; restrict backend egress to approved node networks in deployment, keep Wings behind TLS, and do not point it at unrelated internal services. Do not expose the Docker socket or Wings credentials to browser code. Security controls are not yet complete; this repository is not production-ready.
+The API is intended to be the authorization boundary. UI visibility is not authorization. Panel and Wings outbound HTTPS requests reject DNS answers and literal IPs outside globally routable unicast ranges, and connect to a validated, pinned address to prevent DNS rebinding. Private-network endpoints are not currently supported. Keep Wings behind TLS and do not expose the Docker socket or Panel/Wings credentials to browser code. Security controls are not yet complete; this repository is not production-ready.
 
 The SQLite database is a single-instance storage choice. Store it on a persistent local filesystem, include it in tested backups, and do not mount the same live database file into multiple API replicas.
 

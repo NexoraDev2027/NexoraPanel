@@ -71,10 +71,29 @@ Validated on 2026-12-30 using Docker Engine on Linux AMD64.
 | Panel Nest/Egg catalog | Passed with a stub | Validates `include=eggs`, returns only IDs/names/Docker image labels, omits embedded scripts, and enforces RBAC |
 | Backend test suite | Passed | 19 tests passed; the frontend test command currently finds 0 tests |
 | TypeScript and production build | Passed | `npm run typecheck` and `npm run build`, including the `/admin/integrations` route |
+| SSRF target validation | Passed | Outbound Panel/Wings client blocks private/reserved IPv4/IPv6 ranges, rejects mixed public/private DNS answers, and pins the resolved public IP |
 | Pterodactyl live connection | Not run | No real Panel origin or Application API token was supplied |
 | Minecraft software compatibility and provisioning | Not run | Software/version compatibility and Wings server provisioning are not implemented |
 | ARM64 Java startup | Not run | Manifest presence was verified; runtime execution was tested only on AMD64 |
 
 ## Not validated
 
-The following are not yet implemented or were not claimed as passing: Redis-backed multi-instance rate limiting, email verification/password recovery, remaining admin account mutations, real Wings node setup/connectivity, Minecraft server-version compatibility, server provisioning and lifecycle, Egg installations, bot deployments, console streaming, file management, backups, restore, metrics, production Docker Compose/installer, HTTPS deployment, GitHub Actions, published images, ARM64 runtime startup, and full production security review.
+The following are not yet implemented or were not claimed as passing: Redis-backed multi-instance rate limiting, email verification/password recovery, remaining admin account mutations, real Wings node setup/connectivity, Minecraft server-version compatibility, server provisioning and lifecycle, Egg installations, bot deployments, console streaming, file management, backups, restore, metrics, production Docker Compose/installer, HTTPS deployment, GitHub Actions, published images, ARM64 runtime startup, and a complete production security audit.
+
+## Phase 10 (in progress; blocked)
+
+Validated on 2027-01-02.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Security review | Finding fixed | One medium SSRF issue in administrator-configured Panel/Wings endpoints was fixed by globally routable address validation, rejecting mixed DNS answers, and pinning the outbound TLS connection to the validated IP |
+| SSRF regression tests | Passed | Unit tests reject loopback/private/link-local/reserved IPv4/IPv6 addresses, mixed public/private DNS results, private literal targets, and DNS lookup timeout |
+| Fresh SQLite migrations | Passed | Both checked-in migrations applied to a new local SQLite database |
+| TypeScript and backend tests | Passed | `npm run typecheck`; 24 backend tests passed (the frontend test command currently finds 0 tests) |
+| Production build | Passed | `npm run build` built the Fastify backend and Next.js frontend |
+| Production API smoke test | Passed | Started the built API with `NODE_ENV=production`; `GET /api/health` returned HTTP 200 |
+| Dependency audit | Passed | `npm audit --audit-level=low` reported 0 vulnerabilities |
+| GitHub Actions | Not run | Repository has no workflow files configured |
+| End-to-end production acceptance | Blocked | Phases 6–9 remain incomplete; no production installer, Docker Compose deployment, real Panel/Wings credentials, or fresh VPS acceptance environment is available |
+
+Phase 10 is not complete and the product is not production-ready. See [docs/roadmap.md](roadmap.md) for phase dependencies and remaining scope.

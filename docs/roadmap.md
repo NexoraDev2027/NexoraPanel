@@ -13,7 +13,7 @@ Work proceeds in dependency order. A phase is complete only after its implementa
 | 7 | Metrics, backups, logs, and diagnostics | Not started |
 | 8 | Installer, Docker Compose deployment, updates, and recovery | Not started |
 | 9 | CI, tests, image builds, and release automation | Not started |
-| 10 | Security review, production documentation, and acceptance testing | Not started |
+| 10 | Security review, production documentation, and acceptance testing | In progress — blocked by phases 6–9 and live acceptance infrastructure |
 
 ## Phase 1 exit criteria
 
@@ -59,3 +59,9 @@ Work proceeds in dependency order. A phase is complete only after its implementa
 ## SQLite deployment requirement
 
 The Phase 8 installer must create and protect a persistent data directory, set `DATABASE_URL` to the SQLite file inside it, run migrations before startup, and preserve the database across updates. It must refuse to overwrite existing database files without explicit user confirmation.
+
+## Phase 10 current status
+
+- The security review found and the implementation fixed an SSRF risk in administrator-configured Panel/Wings outbound URLs. Requests now reject non-public IPv4/IPv6 addresses, reject DNS answers containing any non-public address, pin the HTTPS connection to a validated DNS result, preserve TLS hostname verification, and reject redirects.
+- Regression tests cover non-public IPv4/IPv6 ranges, mixed public/private DNS answers, and private literal targets.
+- Phase 10 cannot be completed yet: Phases 6–9 are not implemented, no CI workflows or production installer/container deployment are present, and no live Panel/Wings node or fresh VPS acceptance environment was available.

@@ -6,6 +6,7 @@ import type { AuthCookieNames } from "./session.js";
 import { encryptWingsToken, decryptWingsToken, parseWingsEncryptionKey } from "./wings-credentials.js";
 import { fetchWingsSystem } from "./wings-client.js";
 import type { WingsSystemInfo } from "./wings-client.js";
+import { safeOutboundFetch } from "./safe-outbound-fetch.js";
 import { z } from "zod";
 
 type NodeRouteOptions = {
@@ -63,7 +64,7 @@ function normalizeBaseUrl(value: string): string {
 export function registerNodeRoutes(app: FastifyInstance, options: NodeRouteOptions): void {
   const { prisma, cookieNames } = options;
   const encryptionKey = parseWingsEncryptionKey(options.encryptionKey);
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? safeOutboundFetch;
   const authenticate = requireAuthentication(prisma, cookieNames);
   const csrf = requireCsrf(cookieNames);
 

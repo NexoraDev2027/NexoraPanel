@@ -6,6 +6,7 @@ import type { AuthCookieNames } from "./session.js";
 import { decryptCredential, encryptCredential, parseWingsEncryptionKey } from "./wings-credentials.js";
 import { fetchPterodactylCatalog, fetchPterodactylNodes } from "./pterodactyl-client.js";
 import type { PterodactylCatalog, PterodactylNodeList } from "./pterodactyl-client.js";
+import { safeOutboundFetch } from "./safe-outbound-fetch.js";
 import { z } from "zod";
 
 type IntegrationRouteOptions = {
@@ -57,7 +58,7 @@ export function registerPterodactylIntegrationRoutes(
 ): void {
   const { prisma, cookieNames } = options;
   const encryptionKey = parseWingsEncryptionKey(options.encryptionKey);
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? safeOutboundFetch;
   const authenticate = requireAuthentication(prisma, cookieNames);
   const csrf = requireCsrf(cookieNames);
   const permission = requirePermission("integrations:manage");

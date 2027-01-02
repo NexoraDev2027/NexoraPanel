@@ -14,6 +14,8 @@ The connection check calls `GET /api/application/nodes?per_page=1`, rejects redi
 
 The admin can load a separate catalog using `GET /api/application/nests?per_page=100&include=eggs`. Nexora validates the response, caps it at 100 nests/250 Eggs per nest and 512 KiB, and exposes only Nest/Egg IDs, names, and Docker image choices. It deliberately omits Egg installation scripts, environment variables, and other executable configuration. `hasMoreNests` indicates when pagination must be handled; the current UI clearly reports that it displayed only the first page.
 
+Outbound Panel and Wings requests resolve DNS once, reject the request if any answer is not globally routable unicast, and pin the HTTPS socket lookup to a validated address while preserving TLS hostname verification. Redirects are rejected. Loopback, private, link-local, multicast, reserved, and documentation ranges are not accepted; private-network Panel/Wings deployments are not supported by this configuration.
+
 ## Compatibility and limitations
 
 The request/response contract was checked against Pterodactyl Panel v1.15.3 on 2027-01-02. Automated tests use a stubbed HTTP response; compatibility with a live Panel installation has not been verified.
