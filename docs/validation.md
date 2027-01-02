@@ -50,13 +50,26 @@ Validated on 2026-12-30 with a local SQLite database file.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Node schema migration | Passed | Applied `20261230120300_phase4_nodes` with `npm run db:migrate` |
+| Fresh SQLite migration | Passed | Applied `20261230121800_initial_sqlite` to a new SQLite file with `npm run db:migrate` |
 | Node API/RBAC/credential storage | Passed | Backend SQLite tests verify permission denial, HTTPS-only registration, AES-GCM credential encryption, and credentials omitted from responses |
 | Wings health API contract | Passed with a stub | Tests verify authenticated `GET /api/system` request handling, response validation, status recording, and a failed check returning 502/OFFLINE |
 | TypeScript | Passed | `npm run typecheck` |
 | Full build and tests | Passed | `npm test` passed 14 backend tests (frontend has 0 tests); `npm run build` built backend and frontend including `/admin/nodes` |
 | Live Wings connectivity | Not run | No real Wings node or node credentials were supplied |
 
+## Phase 5 (in progress)
+
+Validated on 2026-12-30 using Docker Engine on Linux AMD64.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Java 16, 17, 21, 22, and 25 image tags | Passed | GHCR image indexes found; each advertises AMD64 and ARM64 manifests |
+| Java runtime startup | Passed on AMD64 | Each digest-pinned image started in a network-disabled, read-only, resource-limited container and printed the expected major version |
+| Java 26 image | Unavailable | `ghcr.io/pterodactyl/yolks:java_26` returned not found; catalog leaves it unavailable |
+| Runtime API and catalog invariants | Passed | Added `GET /api/catalog/java-runtimes` and tests for digest pinning, architecture evidence, support status, and unavailable Java 26 |
+| Minecraft software compatibility and provisioning | Not run | Software/version compatibility and Wings server provisioning are not implemented |
+| ARM64 Java startup | Not run | Manifest presence was verified; runtime execution was tested only on AMD64 |
+
 ## Not validated
 
-The following are not yet implemented or were not claimed as passing: Redis-backed multi-instance rate limiting, email verification/password recovery, remaining admin account mutations, real Wings node setup/connectivity, server provisioning and lifecycle, Egg installations, bot deployments, console streaming, file management, backups, restore, metrics, production Docker Compose/installer, HTTPS deployment, GitHub Actions, published images, and full production security review.
+The following are not yet implemented or were not claimed as passing: Redis-backed multi-instance rate limiting, email verification/password recovery, remaining admin account mutations, real Wings node setup/connectivity, Minecraft server-version compatibility, server provisioning and lifecycle, Egg installations, bot deployments, console streaming, file management, backups, restore, metrics, production Docker Compose/installer, HTTPS deployment, GitHub Actions, published images, ARM64 runtime startup, and full production security review.

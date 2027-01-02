@@ -89,6 +89,10 @@ The administrator can register a Wings HTTPS origin with its token ID and token.
 
 Node registration and the Wings health-check contract are covered with a mocked API response; no real Wings host or credentials were available for end-to-end verification. Server provisioning, lifecycle operations, WebSocket console, file management, supported Egg catalog, and secure node setup automation are not implemented yet. No Wings node is bundled or implied to be available. Follow the [delivery roadmap](docs/roadmap.md) for implementation order. Upstream Wings, Yolks, and Egg licenses and attribution will be documented before any such artifacts are imported or redistributed.
 
+## Java runtimes
+
+`GET /api/catalog/java-runtimes` returns the pinned Pterodactyl Yolks image validation record. Java 16, 17, 21, 22, and 25 images were started and their Java versions checked on AMD64; the image indexes advertise AMD64 and ARM64. Java 26 was unavailable at validation time. These records do not yet enable server provisioning: compatibility with individual Minecraft software/version combinations and ARM64 runtime startup remains unverified. See [docs/java-runtime-catalog.md](docs/java-runtime-catalog.md).
+
 ## Docker and VPS installation
 
 Docker deployment, `docker-compose.yml`, VPS installer, HTTPS setup, update, backup, restore, and uninstall scripts are not implemented yet. There is no supported production installation command in this release. The planned one-click installer will provision a persistent SQLite file and must not overwrite an existing data directory without explicit confirmation. Do not run a remote installer command until a versioned installer has been published and its contents reviewed.

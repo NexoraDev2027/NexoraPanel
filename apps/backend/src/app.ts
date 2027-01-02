@@ -3,6 +3,7 @@ import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import { registerAuthRoutes } from "./auth.js";
 import { registerNodeRoutes } from "./nodes.js";
+import { javaRuntimeCatalog } from "./java-runtimes.js";
 import type { AuthCookieNames } from "./session.js";
 import { authCookieNames } from "./session.js";
 import { createPrismaClient } from "./db.js";
@@ -74,6 +75,8 @@ export function createApp(options: AppOptions = {}) {
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
     }));
+
+    routes.get("/api/catalog/java-runtimes", async () => ({ data: javaRuntimeCatalog }));
 
     registerAuthRoutes(routes, {
       prisma,

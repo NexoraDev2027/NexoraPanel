@@ -8,7 +8,7 @@ Work proceeds in dependency order. A phase is complete only after its implementa
 | 2 | SQLite schema/migrations, authentication, REST APIs, and backend-enforced permissions | Complete |
 | 3 | Admin and customer panels connected to real APIs | In progress |
 | 4 | Docker/Wings integration, node registration, and lifecycle operations | In progress |
-| 5 | Minecraft software provisioning and validated runtime catalog | Not started |
+| 5 | Minecraft software provisioning and validated runtime catalog | In progress |
 | 6 | Discord bot deployment, environment secrets, and lifecycle management | Not started |
 | 7 | Metrics, backups, logs, and diagnostics | Not started |
 | 8 | Installer, Docker Compose deployment, updates, and recovery | Not started |
@@ -45,6 +45,13 @@ Work proceeds in dependency order. A phase is complete only after its implementa
 - An authenticated `GET /api/system` check records the actual node response or an offline failure. The system response is schema-validated and bounded.
 - SQLite is the application database, using a local persistent file. The panel supports one API instance while SQLite is active.
 - No live Wings node has been tested. Phase 4 remains in progress until secure setup, server lifecycle/provisioning operations, and a real node acceptance test are complete.
+
+## Phase 5 current implementation
+
+- The API exposes a digest-pinned Java runtime validation catalog. Java 16, 17, 21, 22, and 25 images passed a constrained AMD64 `java -version` smoke test; the upstream Java 26 tag was not found.
+- Java 16 and 22 are marked legacy/non-LTS. Java 25 is marked image-validated only after its image passed the smoke test.
+- Runtime records are not yet enabled for provisioning. Compatibility across Paper, Purpur, Spigot, and Vanilla server versions, installation scripts, and Wings provisioning remain unimplemented.
+- ARM64 manifests exist for the validated image tags, but ARM64 startup has not been tested.
 
 ## SQLite deployment requirement
 
