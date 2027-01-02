@@ -92,6 +92,7 @@ Validated on 2027-01-02.
 | TypeScript and backend tests | Passed | `npm run typecheck`; 24 backend tests passed (the frontend test command currently finds 0 tests) |
 | Production build | Passed | `npm run build` built the Fastify backend and Next.js frontend |
 | Production API smoke test | Passed | Started the built API with `NODE_ENV=production`; `GET /api/health` returned HTTP 200 |
+| Local browser/API authentication flow | Passed | On a fresh SQLite file, created a temporary admin; browser login loaded the dashboard, live admin user list, and Panel integration page; logout revoked the session and a protected route redirected to login |
 | Dependency audit | Passed | `npm audit --audit-level=low` reported 0 vulnerabilities |
 | GitHub Actions | Not run | Repository has no workflow files configured |
 | End-to-end production acceptance | Blocked | Phases 6–9 remain incomplete; no production installer, Docker Compose deployment, real Panel/Wings credentials, or fresh VPS acceptance environment is available |
