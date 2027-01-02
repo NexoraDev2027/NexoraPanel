@@ -68,6 +68,7 @@ Validated on 2026-12-30 using Docker Engine on Linux AMD64.
 | Java 26 image | Unavailable | `ghcr.io/pterodactyl/yolks:java_26` returned not found; catalog leaves it unavailable |
 | Runtime API and catalog invariants | Passed | Added `GET /api/catalog/java-runtimes` and tests for digest pinning, architecture evidence, support status, and unavailable Java 26 |
 | Pterodactyl Panel API contract | Passed with a stub | Encrypted-token integration test checks the `GET /api/application/nodes?per_page=1` request, safe response, status recording, and failure handling |
+| Panel Nest/Egg catalog | Passed with a stub | Validates `include=eggs`, returns only IDs/names/Docker image labels, omits embedded scripts, and enforces RBAC |
 | Backend test suite | Passed | 19 tests passed; the frontend test command currently finds 0 tests |
 | TypeScript and production build | Passed | `npm run typecheck` and `npm run build`, including the `/admin/integrations` route |
 | Pterodactyl live connection | Not run | No real Panel origin or Application API token was supplied |

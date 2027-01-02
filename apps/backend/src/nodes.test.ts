@@ -41,8 +41,36 @@ const wingsFetch: typeof fetch = async (input, init) => {
 const pterodactylFetch: typeof fetch = async (input, init) => {
   const url = input instanceof Request ? input.url : input.toString();
   lastPanelAuthorization = new Headers(init?.headers).get("authorization") ?? "";
-  assert.equal(new URL(url).pathname, "/api/application/nodes");
-  assert.equal(new URL(url).searchParams.get("per_page"), "1");
+  const parsedUrl = new URL(url);
+  if (parsedUrl.pathname === "/api/application/nests") {
+    assert.equal(parsedUrl.searchParams.get("per_page"), "100");
+    assert.equal(parsedUrl.searchParams.get("include"), "eggs");
+    return new Response(JSON.stringify({
+      object: "list",
+      data: [{
+        object: "nest",
+        attributes: { id: 1, name: "Minecraft" },
+        relationships: {
+          eggs: {
+            object: "list",
+            data: [{
+              object: "egg",
+              attributes: {
+                id: 5,
+                name: "Paper",
+                nest: 1,
+                docker_images: { "Java 21": "ghcr.io/pterodactyl/yolks@sha256:abc" },
+                script: { install: "must-not-be-returned" },
+              },
+            }],
+          },
+        },
+      }],
+      meta: { pagination: { total: 1, current_page: 1, total_pages: 1 } },
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  assert.equal(parsedUrl.pathname, "/api/application/nodes");
+  assert.equal(parsedUrl.searchParams.get("per_page"), "1");
   if (failPanelHealthCheck) {
     return new Response("unavailable", { status: 503 });
   }
@@ -240,6 +268,20 @@ test("Pterodactyl integration encrypts its token, checks the Application API, an
   assert.equal(checked.json().panel.totalNodes, 3);
   assert.equal(checked.json().integration.status, "ONLINE");
 
+  const catalog = await app.inject({
+    method: "GET",
+    url: "/api/admin/integrations/pterodactyl/catalog",
+    headers: { cookie: `nexora_session=${sessionToken}` },
+  });
+  assert.equal(catalog.statusCode, 200);
+  assert.equal(catalog.json().data.nests[0].name, "Minecraft");
+  assert.deepEqual(catalog.json().data.nests[0].eggs[0], {
+    id: 5,
+    name: "Paper",
+    dockerImages: { "Java 21": "ghcr.io/pterodactyl/yolks@sha256:abc" },
+  });
+  assert.equal(JSON.stringify(catalog.json()).includes("must-not-be-returned"), false);
+
   failPanelHealthCheck = true;
   const failed = await app.inject({
     method: "POST",
@@ -263,4 +305,10 @@ test("Pterodactyl integration encrypts its token, checks the Application API, an
     headers: { cookie: `nexora_session=${userSession}` },
   });
   assert.equal(denied.statusCode, 403);
+  const deniedCatalog = await app.inject({
+    method: "GET",
+    url: "/api/admin/integrations/pterodactyl/catalog",
+    headers: { cookie: `nexora_session=${userSession}` },
+  });
+  assert.equal(deniedCatalog.statusCode, 403);
 });

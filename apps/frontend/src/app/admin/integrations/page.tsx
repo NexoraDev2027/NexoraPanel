@@ -11,9 +11,21 @@ type PanelIntegration = {
   createdAt: string;
 };
 
+type PanelEgg = {
+  id: number;
+  name: string;
+  dockerImages: Record<string, string>;
+};
+
+type PanelNest = {
+  id: number;
+  name: string;
+  eggs: PanelEgg[];
+};
+
 type IntegrationState =
   | { kind: "loading" }
-  | { kind: "ready"; integration: PanelIntegration | null; csrfToken: string }
+  | { kind: "ready"; integration: PanelIntegration | null; csrfToken: string; nests: PanelNest[] | null }
   | { kind: "denied"; message: string }
   | { kind: "error"; message: string };
 
@@ -24,6 +36,7 @@ export default function AdminIntegrationsPage() {
   const [token, setToken] = useState("");
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -74,6 +87,7 @@ export default function AdminIntegrationsPage() {
           kind: "ready",
           integration: body.integration ?? null,
           csrfToken: session.csrfToken,
+          nests: null,
         });
         if (body.integration) {
           setBaseUrl(body.integration.baseUrl);
@@ -164,6 +178,43 @@ export default function AdminIntegrationsPage() {
     }
   }
 
+  async function loadEggCatalog() {
+    if (state.kind !== "ready" || !state.integration || loadingCatalog) {
+      return;
+    }
+
+    setLoadingCatalog(true);
+    setActionError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/integrations/pterodactyl/catalog", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const body = await response.json().catch(() => null) as {
+        error?: string;
+        data?: { nests?: PanelNest[]; hasMoreNests?: boolean };
+      } | null;
+      if (!response.ok) {
+        throw new Error(body?.error ?? `Egg catalog request failed with HTTP ${response.status}`);
+      }
+      if (!Array.isArray(body?.data?.nests) || typeof body.data.hasMoreNests !== "boolean") {
+        throw new Error("The API returned an invalid Egg catalog response");
+      }
+      const data = body.data;
+      setState((current) => current.kind === "ready"
+        ? { ...current, nests: data.nests ?? null }
+        : current);
+      setMessage(data.hasMoreNests
+        ? "First 100 Panel nests loaded. Additional pages are available in Pterodactyl."
+        : "Panel nests and Egg metadata loaded. No Egg installation scripts are exposed.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Unable to load the Egg catalog");
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }
+
   return (
     <main className="account-shell">
       <header className="account-header">
@@ -203,12 +254,40 @@ export default function AdminIntegrationsPage() {
                   <div><span className={`account-status ${state.integration.status === "ONLINE" ? "account-status-active" : ""}`}>{state.integration.status}</span><strong>{state.integration.baseUrl}</strong></div>
                   <small>{state.integration.lastCheckAt ? `Last checked ${new Date(state.integration.lastCheckAt).toLocaleString()}` : "Not checked yet"}</small>
                   {state.integration.lastError && <small className="integration-error">{state.integration.lastError}</small>}
-                  <button className="table-action" disabled={checking} onClick={checkConnection} type="button">{checking ? "Checking..." : "Check connection"}</button>
+                  <div className="integration-actions">
+                    <button className="table-action" disabled={checking} onClick={checkConnection} type="button">{checking ? "Checking..." : "Check connection"}</button>
+                    <button className="table-action" disabled={loadingCatalog} onClick={loadEggCatalog} type="button">{loadingCatalog ? "Loading..." : "Load Eggs"}</button>
+                  </div>
                 </div>
               ) : (
                 <div className="account-message">No Panel integration is configured.</div>
               )}
             </section>
+            {state.nests && (
+              <section className="user-table-card node-list-card" aria-label="Pterodactyl Egg catalog">
+                <div className="table-heading"><strong>{state.nests.reduce((count, nest) => count + nest.eggs.length, 0)} Eggs</strong><span>LIVE PANEL CATALOG</span></div>
+                {state.nests.length === 0 ? (
+                  <div className="account-message">The Panel does not have any readable nests.</div>
+                ) : (
+                  <div className="egg-nest-list">
+                    {state.nests.map((nest) => (
+                      <article className="egg-nest" key={nest.id}>
+                        <h2>{nest.name} <small>NEST {nest.id}</small></h2>
+                        {nest.eggs.length === 0
+                          ? <p>No readable Eggs in this nest.</p>
+                          : <ul>{nest.eggs.map((egg) => (
+                            <li key={egg.id}>
+                              <strong>{egg.name}</strong>
+                              <span>EGG {egg.id}</span>
+                              <small>{Object.keys(egg.dockerImages).join(" · ") || "No Docker images configured"}</small>
+                            </li>
+                          ))}</ul>}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </>
         )}
       </section>

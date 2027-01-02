@@ -89,7 +89,7 @@ The administrator can register a Wings HTTPS origin with its token ID and token.
 
 Node registration and the Wings health-check contract are covered with a mocked API response; no real Wings host or credentials were available for end-to-end verification. Server provisioning, lifecycle operations, WebSocket console, file management, supported Egg catalog, and secure node setup automation are not implemented yet. No Wings node is bundled or implied to be available. Follow the [delivery roadmap](docs/roadmap.md) for implementation order. Upstream Wings, Yolks, and Egg licenses and attribution will be documented before any such artifacts are imported or redistributed.
 
-Minecraft provisioning requires a Pterodactyl Panel in addition to Wings. Configure its HTTPS origin and an Application API token through the admin integration API. The current integration encrypts the token and checks the Panel node-list API; it does not yet create servers. See [docs/pterodactyl-integration.md](docs/pterodactyl-integration.md). The contract is aligned with Panel v1.15.3; no live Panel was available for acceptance testing.
+Minecraft provisioning requires a Pterodactyl Panel in addition to Wings. Configure its HTTPS origin and an Application API token through the admin integration API. The current integration encrypts the token, checks the Panel node-list API, and can display a bounded Egg/Nest catalog when the token has node, nest, and Egg read permissions. It does not yet create servers. See [docs/pterodactyl-integration.md](docs/pterodactyl-integration.md). The contract is aligned with Panel v1.15.3; no live Panel was available for acceptance testing.
 
 ## Java runtimes
 
@@ -131,6 +131,7 @@ Authentication endpoints use same-origin `Origin` validation:
 - `GET /api/admin/integrations/pterodactyl` — read safe integration status, restricted by `integrations:manage`.
 - `POST /api/admin/integrations/pterodactyl` — configure an HTTPS Panel origin and encrypted Application API token, restricted by `integrations:manage` and CSRF.
 - `POST /api/admin/integrations/pterodactyl/check` — verify the Panel Application API node-list contract and record its status, restricted by `integrations:manage` and CSRF.
+- `GET /api/admin/integrations/pterodactyl/catalog` — fetch a bounded Panel Nest/Egg metadata catalog, restricted by `integrations:manage`; requires Panel nest and Egg read permissions.
 
 Passwords are hashed with Node.js `scrypt`; session bearer values are random, HttpOnly, SameSite=Strict cookies, and only SHA-256 token hashes are persisted. State-changing browser requests require the configured application Origin; authenticated mutations also require the session-bound double-submit CSRF token. Rate limits are currently in-memory and therefore per API process.
 

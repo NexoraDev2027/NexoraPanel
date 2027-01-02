@@ -4,8 +4,8 @@ import type { PrismaClient } from "./generated/client/client.js";
 import { requireAuthentication, requireCsrf, requirePermission } from "./auth.js";
 import type { AuthCookieNames } from "./session.js";
 import { decryptCredential, encryptCredential, parseWingsEncryptionKey } from "./wings-credentials.js";
-import { fetchPterodactylNodes } from "./pterodactyl-client.js";
-import type { PterodactylNodeList } from "./pterodactyl-client.js";
+import { fetchPterodactylCatalog, fetchPterodactylNodes } from "./pterodactyl-client.js";
+import type { PterodactylCatalog, PterodactylNodeList } from "./pterodactyl-client.js";
 import { z } from "zod";
 
 type IntegrationRouteOptions = {
@@ -199,5 +199,27 @@ export function registerPterodactylIntegrationRoutes(
       }),
     ]);
     return reply.send({ integration: safeIntegration(updated), panel: result });
+  });
+
+  app.get("/api/admin/integrations/pterodactyl/catalog", {
+    preHandler: [authenticate, permission],
+  }, async (request, reply) => {
+    const integration = await prisma.pterodactylIntegration.findUnique({ where: { id: "primary" } });
+    if (!integration) {
+      return reply.code(404).send({ error: "Pterodactyl Panel integration is not configured" });
+    }
+    if (!encryptionKey) {
+      return reply.code(503).send({ error: "Credential encryption is not configured" });
+    }
+
+    let catalog: PterodactylCatalog;
+    try {
+      const token = decryptCredential(integration.encryptedToken, encryptionKey);
+      catalog = await fetchPterodactylCatalog(integration.baseUrl, token, fetchImpl);
+    } catch (error) {
+      request.log.warn({ err: error }, "Pterodactyl Egg catalog request failed");
+      return reply.code(502).send({ error: "Pterodactyl Egg catalog request failed" });
+    }
+    return reply.send({ data: catalog });
   });
 }
