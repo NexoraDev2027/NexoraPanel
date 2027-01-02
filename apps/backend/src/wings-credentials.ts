@@ -15,7 +15,7 @@ export function parseWingsEncryptionKey(value: string | undefined): Buffer | nul
   return key;
 }
 
-export function encryptWingsToken(token: string, key: Buffer): string {
+export function encryptCredential(token: string, key: Buffer): string {
   const nonce = randomBytes(nonceBytes);
   const cipher = createCipheriv(algorithm, key, nonce);
   const ciphertext = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
@@ -23,20 +23,23 @@ export function encryptWingsToken(token: string, key: Buffer): string {
   return `v1.${nonce.toString("base64")}.${tag.toString("base64")}.${ciphertext.toString("base64")}`;
 }
 
-export function decryptWingsToken(payload: string, key: Buffer): string {
+export function decryptCredential(payload: string, key: Buffer): string {
   const [version, nonceEncoded, tagEncoded, ciphertextEncoded, extra] = payload.split(".");
   if (version !== "v1" || !nonceEncoded || !tagEncoded || !ciphertextEncoded || extra !== undefined) {
-    throw new Error("Stored Wings credential has an unsupported format");
+    throw new Error("Stored encrypted credential has an unsupported format");
   }
 
   const nonce = Buffer.from(nonceEncoded, "base64");
   const tag = Buffer.from(tagEncoded, "base64");
   const ciphertext = Buffer.from(ciphertextEncoded, "base64");
   if (nonce.length !== nonceBytes || tag.length !== 16) {
-    throw new Error("Stored Wings credential is malformed");
+    throw new Error("Stored encrypted credential is malformed");
   }
 
   const decipher = createDecipheriv(algorithm, key, nonce);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }
+
+export const encryptWingsToken = encryptCredential;
+export const decryptWingsToken = decryptCredential;

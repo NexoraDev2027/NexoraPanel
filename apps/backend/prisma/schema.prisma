@@ -90,6 +90,17 @@ model Node {
   @@index([status, lastCheckAt])
 }
 
+model PterodactylIntegration {
+  id              String   @id @default("primary")
+  baseUrl         String   @unique
+  encryptedToken  String
+  status          String   @default("UNKNOWN")
+  lastCheckAt     DateTime?
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
 model AuditLog {
   id           String   @id @default(uuid())
   actorUserId  String?

@@ -119,6 +119,7 @@ export default function DashboardPage() {
                   <p>Manage accounts and configure trusted Wings nodes through protected APIs.</p>
                   <a className="card-link" href="/admin/users">Manage users <span aria-hidden="true">→</span></a>
                   <a className="card-link" href="/admin/nodes">Manage nodes <span aria-hidden="true">→</span></a>
+                  <a className="card-link" href="/admin/integrations">Pterodactyl integration <span aria-hidden="true">→</span></a>
                 </article>
               )}
             </div>

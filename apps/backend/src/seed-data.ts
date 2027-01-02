@@ -8,6 +8,7 @@ const permissionDefinitions = [
   { key: "audit:read", description: "View audit events." },
   { key: "nodes:read", description: "View hosting nodes." },
   { key: "nodes:manage", description: "Register nodes and run node health checks." },
+  { key: "integrations:manage", description: "Configure and check the Pterodactyl Panel integration." },
 ];
 
 export async function seedSystemData(prisma: PrismaClient): Promise<void> {

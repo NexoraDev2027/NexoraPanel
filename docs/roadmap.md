@@ -50,7 +50,9 @@ Work proceeds in dependency order. A phase is complete only after its implementa
 
 - The API exposes a digest-pinned Java runtime validation catalog. Java 16, 17, 21, 22, and 25 images passed a constrained AMD64 `java -version` smoke test; the upstream Java 26 tag was not found.
 - Java 16 and 22 are marked legacy/non-LTS. Java 25 is marked image-validated only after its image passed the smoke test.
-- Runtime records are not yet enabled for provisioning. Compatibility across Paper, Purpur, Spigot, and Vanilla server versions, installation scripts, and Wings provisioning remain unimplemented.
+- Administrators can store an encrypted Pterodactyl Panel Application API token and check the API's node-list response. The expected contract is aligned to Pterodactyl Panel v1.15.3; tests use a stub and no live Panel was available.
+- The admin integration screen configures the Panel origin and token and displays backend-verified connection status.
+- This Panel integration is a prerequisite only; no server is created by the current API. Runtime records are not enabled for provisioning. Compatibility across Paper, Purpur, Spigot, and Vanilla server versions, Eggs/install scripts, and Wings provisioning remain unimplemented.
 - ARM64 manifests exist for the validated image tags, but ARM64 startup has not been tested.
 
 ## SQLite deployment requirement

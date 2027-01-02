@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readBoundedResponseText } from "./http-response.js";
 
 const systemInfoSchema = z.object({
   architecture: z.string().min(1).max(64),
@@ -29,14 +30,7 @@ export async function fetchWingsSystem(
     throw new Error(`Wings returned HTTP ${response.status}`);
   }
 
-  const contentLength = Number(response.headers.get("content-length") ?? 0);
-  if (contentLength > 16_384) {
-    throw new Error("Wings system response exceeded the size limit");
-  }
-  const body = await response.text();
-  if (Buffer.byteLength(body, "utf8") > 16_384) {
-    throw new Error("Wings system response exceeded the size limit");
-  }
+  const body = await readBoundedResponseText(response, 16_384, "Wings system");
 
   let payload: unknown;
   try {

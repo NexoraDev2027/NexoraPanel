@@ -67,6 +67,10 @@ Validated on 2026-12-30 using Docker Engine on Linux AMD64.
 | Java runtime startup | Passed on AMD64 | Each digest-pinned image started in a network-disabled, read-only, resource-limited container and printed the expected major version |
 | Java 26 image | Unavailable | `ghcr.io/pterodactyl/yolks:java_26` returned not found; catalog leaves it unavailable |
 | Runtime API and catalog invariants | Passed | Added `GET /api/catalog/java-runtimes` and tests for digest pinning, architecture evidence, support status, and unavailable Java 26 |
+| Pterodactyl Panel API contract | Passed with a stub | Encrypted-token integration test checks the `GET /api/application/nodes?per_page=1` request, safe response, status recording, and failure handling |
+| Backend test suite | Passed | 19 tests passed; the frontend test command currently finds 0 tests |
+| TypeScript and production build | Passed | `npm run typecheck` and `npm run build`, including the `/admin/integrations` route |
+| Pterodactyl live connection | Not run | No real Panel origin or Application API token was supplied |
 | Minecraft software compatibility and provisioning | Not run | Software/version compatibility and Wings server provisioning are not implemented |
 | ARM64 Java startup | Not run | Manifest presence was verified; runtime execution was tested only on AMD64 |
 

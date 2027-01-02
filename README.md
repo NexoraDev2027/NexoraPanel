@@ -2,7 +2,7 @@
 
 Nexora Panel is an open-source project to build a self-hosted control plane for Minecraft servers and Discord bots. It is designed to manage workloads on Linux VPS or dedicated-server nodes through Pterodactyl Wings; the web application is not a game-server runtime and does not directly manage the host Docker socket.
 
-> **Development status:** Phase 3 is in progress and Phase 4 has started. The project uses a persistent SQLite database for authentication/RBAC and encrypted node credentials. It includes account sign-in, administrator account suspension/reactivation, and a backend health check against the Pterodactyl Wings system API. No real Wings node has been connected in validation; server provisioning, customer workload management, and production installation are not implemented. Do not use this version to host customer workloads.
+> **Development status:** Phases 3, 4, and 5 are in progress. The project uses SQLite for authentication/RBAC and encrypts Wings and Pterodactyl Application API credentials. It includes account sign-in, administrator account suspension/reactivation, and backend checks for configured Panel and Wings APIs. No real Panel or Wings node has been connected in validation; Minecraft provisioning, customer workload management, and production installation are not implemented. Do not use this version to host customer workloads.
 
 ## Project goals
 
@@ -24,7 +24,7 @@ apps/
 docs/         Architecture and delivery roadmap
 ```
 
-The browser calls `/api/*` through a same-origin Next.js rewrite. The API is intended to be the only component with database, Redis, and Wings credentials. SQLite is the durable database stored in a persistent file; Redis is reserved for ephemeral state and background work. Wings will manage containers on registered hosting nodes. See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
+The browser calls `/api/*` through a same-origin Next.js rewrite. The API is intended to be the only component with database, Redis, and Pterodactyl Panel/Wings credentials. SQLite is the durable database stored in a persistent file; Redis is reserved for ephemeral state and background work. Wings will manage containers on registered hosting nodes. See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
 
 ## Requirements
 
@@ -71,7 +71,7 @@ The frontend defaults to `http://127.0.0.1:4000` for the backend rewrite. Overri
 SQLite is designed for one Nexora API instance and local durable state; multiple API replicas sharing a network filesystem are not supported. Public registration is disabled by default and can be enabled explicitly with `REGISTRATION_ENABLED=true`.
 `TRUSTED_PROXIES` accepts a comma-separated list of trusted proxy IPs/CIDRs. Leave it empty unless the API is behind a proxy; in production, configure only the exact proxy addresses and ensure the proxy overwrites forwarded-IP headers.
 
-Node registration requires a stable `WINGS_CREDENTIAL_ENCRYPTION_KEY`. Generate one once with `openssl rand -base64 32`, place it in the ignored mode-600 `.env`, and keep a protected backup. Losing or rotating this key without migrating encrypted credentials makes registered node tokens unusable. Never send it to the frontend or commit it.
+Node registration and the Pterodactyl Panel integration require a stable `WINGS_CREDENTIAL_ENCRYPTION_KEY`. Generate one once with `openssl rand -base64 32`, place it in the ignored mode-600 `.env`, and keep a protected backup. Losing or rotating this key without migrating encrypted credentials makes stored Panel and node tokens unusable. Never send it to the frontend or commit it.
 
 ## Checks
 
@@ -88,6 +88,8 @@ Recorded Phase 1 results and unrun acceptance checks are listed in [docs/validat
 The administrator can register a Wings HTTPS origin with its token ID and token. The API encrypts the token with AES-256-GCM and never returns it to the browser. An explicit health check uses the Wings `GET /api/system` API with a backend-only bearer token, validates the response, and records the last result. The node screen never claims a node is online before that request succeeds.
 
 Node registration and the Wings health-check contract are covered with a mocked API response; no real Wings host or credentials were available for end-to-end verification. Server provisioning, lifecycle operations, WebSocket console, file management, supported Egg catalog, and secure node setup automation are not implemented yet. No Wings node is bundled or implied to be available. Follow the [delivery roadmap](docs/roadmap.md) for implementation order. Upstream Wings, Yolks, and Egg licenses and attribution will be documented before any such artifacts are imported or redistributed.
+
+Minecraft provisioning requires a Pterodactyl Panel in addition to Wings. Configure its HTTPS origin and an Application API token through the admin integration API. The current integration encrypts the token and checks the Panel node-list API; it does not yet create servers. See [docs/pterodactyl-integration.md](docs/pterodactyl-integration.md). The contract is aligned with Panel v1.15.3; no live Panel was available for acceptance testing.
 
 ## Java runtimes
 
@@ -126,6 +128,9 @@ Authentication endpoints use same-origin `Origin` validation:
 - `GET /api/admin/nodes` — list safe node metadata, restricted by `nodes:read`; never returns the encrypted or plaintext token.
 - `POST /api/admin/nodes` — register a node, restricted by `nodes:manage` and CSRF; requires HTTPS and the server-side encryption key.
 - `POST /api/admin/nodes/:nodeId/check` — perform an authenticated Wings system API request and record the result, restricted by `nodes:manage` and CSRF.
+- `GET /api/admin/integrations/pterodactyl` — read safe integration status, restricted by `integrations:manage`.
+- `POST /api/admin/integrations/pterodactyl` — configure an HTTPS Panel origin and encrypted Application API token, restricted by `integrations:manage` and CSRF.
+- `POST /api/admin/integrations/pterodactyl/check` — verify the Panel Application API node-list contract and record its status, restricted by `integrations:manage` and CSRF.
 
 Passwords are hashed with Node.js `scrypt`; session bearer values are random, HttpOnly, SameSite=Strict cookies, and only SHA-256 token hashes are persisted. State-changing browser requests require the configured application Origin; authenticated mutations also require the session-bound double-submit CSRF token. Rate limits are currently in-memory and therefore per API process.
 

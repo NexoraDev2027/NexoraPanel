@@ -3,6 +3,7 @@ import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import { registerAuthRoutes } from "./auth.js";
 import { registerNodeRoutes } from "./nodes.js";
+import { registerPterodactylIntegrationRoutes } from "./pterodactyl-integration.js";
 import { javaRuntimeCatalog } from "./java-runtimes.js";
 import type { AuthCookieNames } from "./session.js";
 import { authCookieNames } from "./session.js";
@@ -16,6 +17,7 @@ type AppOptions = {
   secureCookies?: boolean;
   wingsEncryptionKey?: string;
   wingsFetch?: typeof fetch;
+  pterodactylFetch?: typeof fetch;
 };
 
 export function createApp(options: AppOptions = {}) {
@@ -89,6 +91,12 @@ export function createApp(options: AppOptions = {}) {
       cookieNames,
       encryptionKey: options.wingsEncryptionKey ?? process.env.WINGS_CREDENTIAL_ENCRYPTION_KEY,
       fetchImpl: options.wingsFetch,
+    });
+    registerPterodactylIntegrationRoutes(routes, {
+      prisma,
+      cookieNames,
+      encryptionKey: options.wingsEncryptionKey ?? process.env.WINGS_CREDENTIAL_ENCRYPTION_KEY,
+      fetchImpl: options.pterodactylFetch,
     });
   });
   app.addHook("onClose", async () => {
